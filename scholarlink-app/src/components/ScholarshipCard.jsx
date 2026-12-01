@@ -27,13 +27,8 @@ export default function ScholarshipCard({
   return (
     <article className="card scholarship-card" aria-label={`Scholarship: ${name}`}>
       <h3>{name}</h3>
-      {(type || educationLevel) && (
-        <p>
-          {type && <><strong>Type:</strong> {type}</>}
-          {type && educationLevel && ' · '}
-          {educationLevel && <><strong>Education level:</strong> {educationLevel}</>}
-        </p>
-      )}
+      {type && <p><strong>Type:</strong> {type}</p>}
+      {educationLevel && <p><strong>Education level:</strong> {educationLevel}</p>}
       <p><strong>Description:</strong> {description}</p>
       <p><strong>Eligibility:</strong> {eligibility}</p>
       <p className={`scholarship-average-check ${meetsAverageRequirement ? 'is-met' : ''}`} role="status">

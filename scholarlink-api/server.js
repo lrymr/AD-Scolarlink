@@ -881,6 +881,59 @@ app.post('/api/grades', authenticate, (req, res) => {
     );
 });
 
+app.put('/api/grades/:id', authenticate, (req, res) => {
+    const { subject, grade, period } = req.body;
+
+    if (
+        typeof subject !== 'string' ||
+        !subject.trim() ||
+        grade === undefined ||
+        grade === null ||
+        !Number.isFinite(Number(grade)) ||
+        typeof period !== 'string' ||
+        !period.trim()
+    ) {
+        return res.status(400).json({
+            error: 'Subject, valid grade, and period are required.'
+        });
+    }
+
+    db.run(
+        'UPDATE grades SET subject = ?, grade = ?, period = ? WHERE id = ? AND user_id = ?',
+        [subject.trim(), Number(grade), period.trim(), req.params.id, req.user.id],
+        function (err) {
+            if (err) {
+                return res.status(500).json({
+                    error: 'Unable to update grade.'
+                });
+            }
+
+            if (this.changes === 0) {
+                return res.status(404).json({
+                    error: 'Grade not found.'
+                });
+            }
+
+            db.get(
+                'SELECT * FROM grades WHERE id = ? AND user_id = ?',
+                [req.params.id, req.user.id],
+                (fetchErr, row) => {
+                    if (fetchErr) {
+                        return res.status(500).json({
+                            error: 'Unable to retrieve updated grade.'
+                        });
+                    }
+
+                    res.json({
+                        ...row,
+                        grade: Number(row.grade)
+                    });
+                }
+            );
+        }
+    );
+});
+
 app.delete('/api/grades/:id', authenticate, (req, res) => {
     db.run(
         'DELETE FROM grades WHERE id = ? AND user_id = ?',

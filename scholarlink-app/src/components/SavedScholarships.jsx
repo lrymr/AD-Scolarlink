@@ -1,7 +1,20 @@
 import React from 'react'
+import ScholarshipEligibilityAlerts from './ScholarshipEligibilityAlerts.jsx'
+import { areSameScholarship } from '../utils/scholarshipEligibility.js'
 import '../styles/SavedScholarships.css'
 
-export default function SavedScholarships({ savedScholarships, onUpdateStatus, onRemoveScholarship }) {
+export default function SavedScholarships({
+  savedScholarships,
+  eligibleScholarships,
+  average,
+  onToggleSavedScholarship,
+  onUpdateStatus,
+  onRemoveScholarship,
+}) {
+  const eligibleSavedScholarships = eligibleScholarships.filter((scholarship) =>
+    savedScholarships.some((saved) => areSameScholarship(saved, scholarship))
+  )
+
   function updateStatus(id, status) {
     if (onUpdateStatus) onUpdateStatus(id, status)
   }
@@ -13,6 +26,12 @@ export default function SavedScholarships({ savedScholarships, onUpdateStatus, o
   return (
     <section className="student-page student-page-saved" aria-label="Saved Scholarships">
       <h2>Saved Scholarships</h2>
+      <ScholarshipEligibilityAlerts
+        average={average}
+        scholarships={eligibleSavedScholarships}
+        savedScholarships={savedScholarships}
+        onToggleSavedScholarship={onToggleSavedScholarship}
+      />
 
       {savedScholarships.length === 0 ? (
         <p>You have not saved any scholarships yet.</p>

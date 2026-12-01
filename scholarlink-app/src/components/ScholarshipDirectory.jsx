@@ -53,7 +53,7 @@ export default function ScholarshipDirectory({ scholarships, savedScholarships, 
 
         <div className="filters">
           <label>
-            Type:
+            Scholarship Type:
             <select value={filterType} onChange={(e) => setFilterType(e.target.value)}>
               <option>All</option>
               <option>Government</option>

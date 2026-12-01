@@ -23,14 +23,15 @@ export default function ScholarshipEligibilityAlerts({
                 Your average of {Math.round(average)} meets this scholarship's stated grade requirement.
               </p>
             </div>
-            <button
-              type="button"
-              className="dashboard-eligibility-action"
-              onClick={() => onToggleSavedScholarship(scholarship)}
-              disabled={isSaved}
-            >
-              {isSaved ? 'Saved' : 'Save now'}
-            </button>
+            {!isSaved && (
+              <button
+                type="button"
+                className="dashboard-eligibility-action"
+                onClick={() => onToggleSavedScholarship(scholarship)}
+              >
+                Save now
+              </button>
+            )}
           </article>
         )
       })}

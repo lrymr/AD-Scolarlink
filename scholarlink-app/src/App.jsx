@@ -13,7 +13,6 @@ import AuthContainer from './components/AuthContainer.jsx'
 import AdminDashboard from './components/AdminDashboard.jsx'
 import StudentNotifications from './components/StudentNotifications.jsx'
 import StudentAnnouncements from './components/StudentAnnouncements.jsx'
-import ScholarshipEligibilityAlerts from './components/ScholarshipEligibilityAlerts.jsx'
 import {
   areSameScholarship,
   calculateAverage,
@@ -243,6 +242,15 @@ export default function App() {
     setGrades((current) => [created, ...current])
   }
 
+  async function handleUpdateGrade(id, updatedGrade) {
+    const updated = await apiFetch(`/grades/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(updatedGrade),
+    })
+
+    setGrades((current) => current.map((item) => item.id === id ? updated : item))
+  }
+
   async function handleRemoveGrade(id) {
     setGrades((current) => current.filter((item) => item.id !== id))
 
@@ -384,15 +392,6 @@ export default function App() {
               </p>
             )}
 
-            {currentSection !== 'dashboard' && (
-              <ScholarshipEligibilityAlerts
-                average={average}
-                scholarships={eligibleScholarships}
-                savedScholarships={savedScholarships}
-                onToggleSavedScholarship={handleToggleSavedScholarship}
-              />
-            )}
-
             {currentSection === 'dashboard' && (
               <Dashboard
                 profile={profile}
@@ -401,7 +400,6 @@ export default function App() {
                 grades={grades}
                 eligibleScholarships={eligibleScholarships}
                 average={average}
-                onToggleSavedScholarship={handleToggleSavedScholarship}
                 onNavigate={setCurrentSection}
               />
             )}
@@ -425,6 +423,7 @@ export default function App() {
               <GradeTracker
                 grades={grades}
                 onAddGrade={handleAddGrade}
+                onUpdateGrade={handleUpdateGrade}
                 onRemoveGrade={handleRemoveGrade}
               />
             )}
@@ -436,6 +435,9 @@ export default function App() {
             {currentSection === 'saved' && (
               <SavedScholarships
                 savedScholarships={savedScholarships}
+                eligibleScholarships={eligibleScholarships}
+                average={average}
+                onToggleSavedScholarship={handleToggleSavedScholarship}
                 onUpdateStatus={handleUpdateSavedScholarshipStatus}
                 onRemoveScholarship={handleRemoveSavedScholarship}
               />

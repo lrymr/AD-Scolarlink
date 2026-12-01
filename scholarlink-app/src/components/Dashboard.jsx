@@ -1,5 +1,4 @@
 import React, { useState } from 'react'
-import ScholarshipEligibilityAlerts from './ScholarshipEligibilityAlerts.jsx'
 import '../styles/Dashboard.css'
 
 function toLocalDate(value) {
@@ -130,7 +129,6 @@ export default function Dashboard({
   grades,
   eligibleScholarships,
   average,
-  onToggleSavedScholarship,
   onNavigate,
 }) {
   const today = new Date()
@@ -194,13 +192,6 @@ export default function Dashboard({
 
         <ScholarshipCalendar scholarships={scholarships} />
       </div>
-
-      <ScholarshipEligibilityAlerts
-        average={average}
-        scholarships={eligibleScholarships}
-        savedScholarships={savedScholarships}
-        onToggleSavedScholarship={onToggleSavedScholarship}
-      />
 
       <div className="dashboard-kpi-grid">
         <article className="dashboard-kpi-card">

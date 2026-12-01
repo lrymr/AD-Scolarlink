@@ -811,7 +811,8 @@ export default function AdminDashboard({ admin, onLogout, theme, onToggleTheme }
                             <h3>{scholarship.name}</h3>
                             <p>₱{Number(scholarship.amount).toLocaleString()} per award · {scholarship.slots} slots</p>
                             <p>Deadline: {formatDate(scholarship.deadline)} · {scholarship.status}</p>
-                            <p>Type: {scholarship.type} · Education level: {scholarship.educationLevel}</p>
+                            <p>Type: {scholarship.type}</p>
+                            <p>Education level: {scholarship.educationLevel}</p>
                             <p>{scholarship.description}</p>
                             <p><strong>Eligibility:</strong> {scholarship.eligibility}</p>
                           </div>
