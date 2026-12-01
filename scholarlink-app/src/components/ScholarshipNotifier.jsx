@@ -1,36 +1,43 @@
 import React from 'react'
 import '../styles/ScholarshipNotifier.css'
+import { getSavedScholarshipDeadlineReminders } from '../utils/scholarshipNotifications.js'
 
-export default function ScholarshipNotifier({ scholarships, savedScholarships }) {
-  const today = new Date()
-
-  // Upcoming deadlines for saved scholarships within 7 days
-  const upcomingSavedDeadlines = savedScholarships.filter((sch) => {
-    if (!sch.deadline) return false
-    const deadlineDate = new Date(sch.deadline)
-    const diffDays = (deadlineDate - today) / (1000 * 3600 * 24)
-    return diffDays >= 0 && diffDays <= 7
-  })
+export default function ScholarshipNotifier({ savedScholarships }) {
+  const deadlineReminders = getSavedScholarshipDeadlineReminders(savedScholarships)
 
   return (
-    <section aria-label="Scholarship Notifier">
+    <section className="student-page student-page-notifier" aria-label="Scholarship Notifier">
       <h2>Deadline Reminders</h2>
 
-      {upcomingSavedDeadlines.length === 0 ? (
-        <p>You have no scholarship deadlines within the next 7 days.</p>
+      {deadlineReminders.length === 0 ? (
+        <p>You have no saved scholarships yet.</p>
       ) : (
         <ul className="notifier-list">
-          {upcomingSavedDeadlines.map((sch) => (
-            <li key={sch.id}>
-              <strong>{sch.name}</strong> deadline on{' '}
-              {new Date(sch.deadline).toLocaleDateString()}
-            </li>
-          ))}
+          {deadlineReminders.map((sch) => {
+            const deadlineDate = sch.deadline ? new Date(sch.deadline) : null
+            const hasDeadline = deadlineDate && Number.isFinite(deadlineDate.getTime())
+
+            return (
+              <li className="card notifier-card" key={sch.id}>
+                <h3>{sch.name}</h3>
+                <p>
+                  {hasDeadline ? (
+                    <>
+                      <strong>Deadline:</strong>{' '}
+                      <time dateTime={deadlineDate.toISOString()}>
+                        {deadlineDate.toLocaleDateString()}
+                      </time>
+                    </>
+                  ) : 'No deadline provided'}
+                </p>
+              </li>
+            )
+          })}
         </ul>
       )}
 
       <p className="note">
-        Future updates will include email and push notifications.
+        Deadlines are listed for every saved scholarship. Scholarships without a deadline are marked.
       </p>
     </section>
   )

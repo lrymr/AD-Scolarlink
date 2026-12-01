@@ -4,6 +4,34 @@
   gap: 0.4rem;
 }
 
+.scholarship-average-check {
+  margin: 0.15rem 0;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid rgba(184, 127, 48, 0.24);
+  border-radius: 9px;
+  background: rgba(235, 190, 102, 0.12);
+  color: #74521f;
+  font-size: 0.85rem;
+}
+
+.scholarship-average-check.is-met {
+  border-color: rgba(72, 111, 63, 0.25);
+  background: rgba(83, 120, 70, 0.1);
+  color: #426438;
+}
+
+.app-container[data-theme='dark'] .scholarship-average-check {
+  border-color: rgba(214, 164, 64, 0.3);
+  background: rgba(214, 164, 64, 0.09);
+  color: #e4c47f;
+}
+
+.app-container[data-theme='dark'] .scholarship-average-check.is-met {
+  border-color: rgba(129, 166, 112, 0.3);
+  background: rgba(83, 120, 70, 0.18);
+  color: #b7d4a7;
+}
+
 .needs-verification {
   color: #b44b4b;
   font-weight: 700;

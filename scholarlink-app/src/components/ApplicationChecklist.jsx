@@ -18,7 +18,7 @@ export default function ApplicationChecklist({ checklist, onAddItem, onToggleIte
   const completedCount = checklist.filter((item) => item.completed).length
 
   return (
-    <section aria-label="Application Checklist">
+    <section className="student-page student-page-checklist" aria-label="Application Checklist">
       <h2>Application Checklist</h2>
 
       <form onSubmit={handleAddItem} style={{ marginBottom: '1rem' }}>

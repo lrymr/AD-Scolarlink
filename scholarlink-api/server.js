@@ -1739,8 +1739,10 @@ app.get('/api/admin/dashboard', authenticate, requireAdmin, (req, res) => {
                     (SELECT COUNT(DISTINCT user_id) FROM saved_scholarships) AS applicants,
                     (SELECT COUNT(*) FROM saved_scholarships) AS applications,
                     (SELECT COUNT(*) FROM scholarships) AS scholarships,
-                    (SELECT COUNT(*) FROM saved_scholarships
-                        WHERE lower(applicationStatus) IN ('awarded', 'accepted')) AS awardedApplications,
+                    (SELECT COUNT(DISTINCT s.user_id) FROM saved_scholarships s
+                        JOIN users u ON u.id = s.user_id
+                        WHERE u.role = 'student'
+                            AND lower(s.applicationStatus) IN ('awarded', 'accepted')) AS awardedStudents,
                     (SELECT COUNT(*) FROM saved_scholarships
                         WHERE lower(applicationStatus) NOT IN ('awarded', 'accepted', 'not selected')) AS pendingApplications,
                     (SELECT COUNT(*) FROM announcements) AS announcements,

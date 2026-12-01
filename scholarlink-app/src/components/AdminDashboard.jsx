@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { requestJson } from '../services/api.js'
+import { deduplicateSavedScholarships } from '../utils/scholarshipEligibility.js'
 import '../styles/AdminDashboard.css'
 
 const sections = [
@@ -104,6 +105,28 @@ function formatDate(value) {
   return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString()
 }
 
+function deduplicateApplications(applications) {
+  const applicationsByUser = new Map()
+
+  applications.forEach((application) => {
+    const userApplications = applicationsByUser.get(application.userId) || []
+    userApplications.push({
+      ...application,
+      id: application.scholarshipId,
+      name: application.scholarshipName,
+    })
+    applicationsByUser.set(application.userId, userApplications)
+  })
+
+  return Array.from(applicationsByUser.values()).flatMap((userApplications) =>
+    deduplicateSavedScholarships(userApplications).map(({ id, name, ...application }) => ({
+      ...application,
+      scholarshipId: id,
+      scholarshipName: name,
+    }))
+  )
+}
+
 function StatCard({ label, value, className = '' }) {
   return (
     <article className={`admin-stat-card ${className}`.trim()}>
@@ -155,6 +178,15 @@ export default function AdminDashboard({ admin, onLogout, theme, onToggleTheme }
     () => dashboard.users.filter((user) => user.role === 'student'),
     [dashboard.users]
   )
+  const visibleApplications = applications.filter((application) => {
+    const status = String(application.status || '').toLowerCase()
+    if (applicationFilter === 'Awarded') return ['awarded', 'accepted'].includes(status)
+    if (applicationFilter === 'Not Selected') return status === 'not selected'
+    if (applicationFilter === 'New') {
+      return !['awarded', 'accepted', 'not selected'].includes(status)
+    }
+    return true
+  })
 
   const moveNavigationIndicator = useCallback((sectionId) => {
     const navigationLinks = navigationLinksRef.current
@@ -185,11 +217,18 @@ export default function AdminDashboard({ admin, onLogout, theme, onToggleTheme }
   }, [moveNavigationIndicator, section, sidebarCollapsed])
 
   async function refreshDashboard() {
-    const data = await requestJson('/admin/dashboard')
+    const [data, applicationData] = await Promise.all([
+      requestJson('/admin/dashboard'),
+      requestJson('/admin/applications'),
+    ])
     setDashboard({
-      stats: data.stats || {},
+      stats: {
+        ...(data.stats || {}),
+        applications: deduplicateApplications(Array.isArray(applicationData) ? applicationData : []).length,
+      },
       users: Array.isArray(data.users) ? data.users : [],
     })
+    setApplications(deduplicateApplications(Array.isArray(applicationData) ? applicationData : []))
   }
 
   useEffect(() => {
@@ -200,13 +239,19 @@ export default function AdminDashboard({ admin, onLogout, theme, onToggleTheme }
       requestJson('/admin/scholarships'),
       requestJson('/admin/announcements'),
       requestJson('/admin/profile'),
+      requestJson('/admin/applications'),
     ])
-      .then(([dashboardData, scholarshipData, announcementData, profileData]) => {
+      .then(([dashboardData, scholarshipData, announcementData, profileData, applicationData]) => {
         if (!active) return
+        const uniqueApplications = deduplicateApplications(Array.isArray(applicationData) ? applicationData : [])
         setDashboard({
-          stats: dashboardData.stats || {},
+          stats: {
+            ...(dashboardData.stats || {}),
+            applications: uniqueApplications.length,
+          },
           users: Array.isArray(dashboardData.users) ? dashboardData.users : [],
         })
+        setApplications(uniqueApplications)
         setScholarships(Array.isArray(scholarshipData) ? scholarshipData : [])
         setAnnouncements(Array.isArray(announcementData) ? announcementData : [])
         setProfile(profileData)
@@ -226,10 +271,17 @@ export default function AdminDashboard({ admin, onLogout, theme, onToggleTheme }
   useEffect(() => {
     if (section !== 'applications') return
 
-    requestJson(`/admin/applications?status=${encodeURIComponent(applicationFilter)}`)
-      .then((data) => setApplications(Array.isArray(data) ? data : []))
+    requestJson('/admin/applications')
+      .then((data) => {
+        const uniqueApplications = deduplicateApplications(Array.isArray(data) ? data : [])
+        setApplications(uniqueApplications)
+        setDashboard((current) => ({
+          ...current,
+          stats: { ...current.stats, applications: uniqueApplications.length },
+        }))
+      })
       .catch((requestError) => setError(requestError.message))
-  }, [section, applicationFilter])
+  }, [section])
 
   useEffect(() => {
     if (section !== 'checklists' || !selectedUserId) {
@@ -289,10 +341,13 @@ export default function AdminDashboard({ admin, onLogout, theme, onToggleTheme }
   async function handleApplicationStatus(application, status) {
     setError('')
     try {
-      await requestJson(
-        `/admin/applications/${application.userId}/${encodeURIComponent(application.scholarshipId)}`,
-        { method: 'PATCH', body: JSON.stringify({ status }) }
-      )
+      const scholarshipIds = application.duplicateIds || [application.scholarshipId]
+      await Promise.all(scholarshipIds.map((scholarshipId) =>
+        requestJson(
+          `/admin/applications/${application.userId}/${encodeURIComponent(scholarshipId)}`,
+          { method: 'PATCH', body: JSON.stringify({ status }) }
+        )
+      ))
       setApplications((current) => current.map((item) => (
         item.userId === application.userId && item.scholarshipId === application.scholarshipId
           ? { ...item, status }
@@ -583,13 +638,6 @@ export default function AdminDashboard({ admin, onLogout, theme, onToggleTheme }
               </button>
             ))}
           </div>
-          <div className="admin-sidebar-footer">
-            <span className="admin-sidebar-status" aria-hidden="true" />
-            <div>
-              <strong>ScholarLink</strong>
-              <span>Campus management</span>
-            </div>
-          </div>
         </nav>
 
         <main className="admin-main">
@@ -666,8 +714,8 @@ export default function AdminDashboard({ admin, onLogout, theme, onToggleTheme }
                     />
                     <StatCard
                       className="admin-stat-card-awarded"
-                      label="Awarded"
-                      value={dashboard.stats.awardedApplications}
+                      label="Awarded students"
+                      value={dashboard.stats.awardedStudents}
                     />
                     <StatCard
                       className="admin-stat-card-pending"
@@ -737,7 +785,18 @@ export default function AdminDashboard({ admin, onLogout, theme, onToggleTheme }
                       </label>
                       <label className="admin-form-wide">
                         Eligibility / who can apply
-                        <textarea name="eligibility" rows="3" value={scholarshipForm.eligibility} onChange={updateScholarshipForm} required />
+                        <textarea
+                          id="scholarship-eligibility"
+                          name="eligibility"
+                          rows="3"
+                          value={scholarshipForm.eligibility}
+                          onChange={updateScholarshipForm}
+                          aria-describedby="scholarship-eligibility-hint"
+                          required
+                        />
+                        <small className="admin-form-hint" id="scholarship-eligibility-hint">
+                          To compare student grades automatically, state the cutoff clearly, such as “Minimum average of 85%”.
+                        </small>
                       </label>
                       <button type="submit">Add scholarship</button>
                     </form>
@@ -796,7 +855,7 @@ export default function AdminDashboard({ admin, onLogout, theme, onToggleTheme }
                         </tr>
                       </thead>
                       <tbody>
-                        {applications.map((application) => (
+                        {visibleApplications.map((application) => (
                           <tr key={`${application.userId}-${application.scholarshipId}`}>
                             <td>{application.applicantName}</td>
                             <td>{application.applicantEmail}</td>
@@ -815,7 +874,7 @@ export default function AdminDashboard({ admin, onLogout, theme, onToggleTheme }
                             </td>
                           </tr>
                         ))}
-                        {applications.length === 0 && (
+                        {visibleApplications.length === 0 && (
                           <tr><td colSpan="5">No applications in this view.</td></tr>
                         )}
                       </tbody>

@@ -264,7 +264,7 @@ export default function PathFinder({ grades = [] }) {
   }
 
   return (
-    <div className="pathfinder-page">
+    <div className="pathfinder-page student-page student-page-pathfinder">
 
       <div className="pathfinder-header">
         <span className="pathfinder-tag">YOUR ACADEMIC JOURNEY</span>

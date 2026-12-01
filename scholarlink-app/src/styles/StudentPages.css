@@ -1,0 +1,348 @@
+.student-page {
+  --student-page-ink: #302d27;
+  --student-page-muted: #777263;
+  --student-page-line: rgba(99, 91, 77, 0.12);
+  --student-page-card: linear-gradient(145deg, #fffaf0, #ffffff);
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.85rem;
+  color: var(--student-page-ink);
+}
+
+.student-page > h1,
+.student-page > h2 {
+  margin: 0;
+  color: var(--student-page-ink);
+  font-size: clamp(1.25rem, 2vw, 1.55rem);
+  letter-spacing: -0.025em;
+}
+
+.student-page > p {
+  margin: 0;
+  color: var(--student-page-muted);
+  line-height: 1.55;
+}
+
+.student-page .card,
+.student-page .grade-form,
+.student-page .profile-display,
+.student-page .profile-form,
+.student-page .pathfinder-card,
+.student-page .pathfinder-result-card {
+  border: 1px solid var(--student-page-line);
+  border-radius: 12px;
+  background: var(--student-page-card);
+  box-shadow: 0 8px 18px rgba(70, 50, 20, 0.07);
+  color: var(--student-page-ink);
+}
+
+.student-page .grade-form,
+.student-page .profile-form,
+.student-page .profile-display {
+  max-width: 680px;
+  margin: 0;
+  padding: 1rem;
+}
+
+.student-page h3 {
+  color: var(--student-page-ink);
+  letter-spacing: -0.015em;
+}
+
+.student-page input:not([type='checkbox']),
+.student-page select,
+.student-page textarea {
+  border: 1px solid var(--student-page-line);
+  border-radius: 9px;
+  background: var(--surface-background);
+  color: var(--primary-text);
+}
+
+.student-page button {
+  max-width: none;
+  margin-top: 0;
+  border: 1px solid rgba(217, 158, 58, 0.25);
+  border-radius: 10px;
+  background: #e2ae55;
+  color: #31240f;
+  font-size: 0.78rem;
+  font-weight: 800;
+  box-shadow: 0 6px 15px rgba(166, 112, 30, 0.1);
+}
+
+.student-page button:hover {
+  background: #eabd70;
+}
+
+.student-page button:disabled {
+  background: #e9dfca;
+  color: #827966;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+.student-page .directory-average-summary {
+  margin: 0;
+  padding: 0.8rem 1rem;
+  border: 1px solid var(--student-page-line);
+  border-radius: 10px;
+  background: rgba(226, 174, 85, 0.1);
+  color: var(--student-page-muted);
+}
+
+.student-page .filters-card {
+  margin: 0;
+  padding: 1rem;
+}
+
+.student-page .filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+  gap: 0.75rem;
+}
+
+.student-page .filters label {
+  margin: 0;
+  color: var(--student-page-ink);
+}
+
+.student-page .filters select {
+  margin: 0.35rem 0 0;
+}
+
+.student-page .scholarship-list {
+  margin-top: 0;
+}
+
+.student-page .scholarship-card {
+  margin: 0;
+  padding: 1rem 1.15rem;
+}
+
+.student-page .grades-list {
+  overflow-x: auto;
+  border: 1px solid var(--student-page-line);
+  border-radius: 12px;
+  background: var(--student-page-card);
+  box-shadow: 0 8px 18px rgba(70, 50, 20, 0.07);
+}
+
+.student-page .grades-list table {
+  margin: 0;
+}
+
+.student-page .grades-list th,
+.student-page .grades-list td {
+  border-color: var(--student-page-line);
+}
+
+.student-page .grades-list th {
+  background: #f2ead8;
+  color: #624719;
+}
+
+.student-page .grades-list button {
+  padding: 0.35rem;
+  border: 0;
+  background: transparent;
+  color: #9c4545;
+  box-shadow: none;
+}
+
+.student-page .checklist-list {
+  display: grid;
+  max-width: none;
+  gap: 0.55rem;
+  margin: 0;
+}
+
+.student-page .checklist-list li {
+  margin: 0;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--student-page-line);
+  border-radius: 10px;
+  background: var(--student-page-card);
+  color: var(--student-page-ink);
+}
+
+.student-page .checklist-list li label {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0;
+  cursor: pointer;
+}
+
+.student-page .checklist-list input[type='checkbox'] {
+  width: 17px;
+  height: 17px;
+  flex: none;
+  margin: 0;
+  accent-color: #9a6b22;
+}
+
+.student-page .saved-list {
+  margin: 0;
+}
+
+.student-page .saved-item {
+  margin: 0;
+  padding: 1rem 1.15rem;
+}
+
+.student-page .saved-item select {
+  margin: 0;
+}
+
+.student-page .remove-button,
+.student-page .form-buttons button:nth-child(2) {
+  border-color: rgba(180, 75, 75, 0.2);
+  background: #b44b4b;
+  color: #fff;
+}
+
+.student-page .remove-button:hover,
+.student-page .form-buttons button:nth-child(2):hover {
+  background: #8a3939;
+}
+
+.student-page .profile-display p {
+  margin: 0;
+  padding: 0.65rem 0;
+  border-bottom: 1px solid var(--student-page-line);
+}
+
+.student-page .profile-display p:last-of-type {
+  border-bottom: 0;
+}
+
+.student-page .notifier-card.card {
+  margin: 0;
+}
+
+.student-page.pathfinder-page {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+}
+
+.student-page.pathfinder-page .pathfinder-header {
+  margin: 0;
+  padding: 1.2rem;
+  border: 1px solid var(--student-page-line);
+  border-radius: 12px;
+  background: var(--student-highlight-background);
+  box-shadow: var(--student-highlight-shadow);
+  text-align: left;
+}
+
+.student-page.pathfinder-page .pathfinder-header h1 {
+  margin: 0.4rem 0;
+  color: #302d27;
+  font-size: clamp(1.45rem, 2.5vw, 2rem);
+}
+
+.student-page.pathfinder-page .pathfinder-header p,
+.student-page.pathfinder-page .pathfinder-subtitle,
+.student-page.pathfinder-page .pathfinder-empty p,
+.student-page.pathfinder-page .pathfinder-result-card > p {
+  color: var(--student-page-muted);
+}
+
+.student-page.pathfinder-page .pathfinder-tag,
+.student-page.pathfinder-page .pathfinder-number,
+.student-page.pathfinder-page .pathfinder-count,
+.student-page.pathfinder-page .pathfinder-rank {
+  color: #91651d;
+}
+
+.student-page.pathfinder-page .pathfinder-card,
+.student-page.pathfinder-page .pathfinder-result-card {
+  margin: 0;
+  padding: 1.1rem;
+}
+
+.student-page.pathfinder-page .pathfinder-card h2,
+.student-page.pathfinder-page .pathfinder-results-heading h2 {
+  color: var(--student-page-ink);
+}
+
+.student-page.pathfinder-page .pathfinder-type,
+.student-page.pathfinder-page .pathfinder-interest,
+.student-page.pathfinder-page .pathfinder-grade-item,
+.student-page.pathfinder-page .pathfinder-empty,
+.student-page.pathfinder-page .pathfinder-match-info,
+.student-page.pathfinder-page .pathfinder-score-details span {
+  border-color: var(--student-page-line);
+  background: var(--surface-background);
+  color: var(--student-page-ink);
+}
+
+.student-page.pathfinder-page .pathfinder-type.active,
+.student-page.pathfinder-page .pathfinder-interest.selected {
+  border-color: rgba(145, 101, 29, 0.4);
+  background: rgba(226, 174, 85, 0.18);
+  color: #624719;
+}
+
+.student-page.pathfinder-page .pathfinder-type > span,
+.student-page.pathfinder-page .pathfinder-interest span {
+  background: #f2ead8;
+  color: #91651d;
+}
+
+.student-page.pathfinder-page .pathfinder-submit {
+  justify-content: center;
+  width: 100%;
+  padding: 0.8rem 1rem;
+}
+
+.student-page.pathfinder-page .pathfinder-result-top strong {
+  background: #f2ead8;
+  color: #624719;
+}
+
+.app-container[data-theme='dark'] .student-page {
+  --student-page-ink: #e8e3da;
+  --student-page-muted: #aab4c3;
+  --student-page-line: rgba(226, 213, 190, 0.14);
+  --student-page-card: linear-gradient(145deg, #2b3038, #1f2937);
+}
+
+.app-container[data-theme='dark'] .student-page > h1,
+.app-container[data-theme='dark'] .student-page > h2,
+.app-container[data-theme='dark'] .student-page h3,
+.app-container[data-theme='dark'] .student-page .filters label {
+  color: var(--student-page-ink);
+}
+
+.app-container[data-theme='dark'] .student-page .directory-average-summary {
+  background: rgba(226, 174, 85, 0.08);
+}
+
+.app-container[data-theme='dark'] .student-page .grades-list th {
+  background: #3a342a;
+  color: #dfb55f;
+}
+
+.app-container[data-theme='dark'] .student-page .checklist-list li.completed label {
+  color: #aab4c3;
+}
+
+.app-container[data-theme='dark'] .student-page.pathfinder-page .pathfinder-header {
+  background: linear-gradient(145deg, #3a342a, #2b3038);
+}
+
+.app-container[data-theme='dark'] .student-page.pathfinder-page .pathfinder-header h1,
+.app-container[data-theme='dark'] .student-page.pathfinder-page .pathfinder-card h2,
+.app-container[data-theme='dark'] .student-page.pathfinder-page .pathfinder-results-heading h2,
+.app-container[data-theme='dark'] .student-page.pathfinder-page .pathfinder-type.active,
+.app-container[data-theme='dark'] .student-page.pathfinder-page .pathfinder-interest.selected {
+  color: var(--student-page-ink);
+}
+
+.app-container[data-theme='dark'] .student-page.pathfinder-page .pathfinder-type.active,
+.app-container[data-theme='dark'] .student-page.pathfinder-page .pathfinder-interest.selected {
+  background: rgba(226, 174, 85, 0.14);
+}

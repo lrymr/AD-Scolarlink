@@ -35,7 +35,7 @@ export default function GradeTracker({ grades, onAddGrade, onRemoveGrade }) {
   }
 
   return (
-    <section aria-label="Grade Tracker">
+    <section className="student-page student-page-grades" aria-label="Grade Tracker">
       <h2>Grade Tracker</h2>
 
       <form onSubmit={addGrade} className="grade-form">

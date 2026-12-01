@@ -21,7 +21,7 @@ export default function StudentProfile({ profile, updateProfile }) {
   }
 
   return (
-    <section aria-label="Student Profile">
+    <section className="student-page student-page-profile" aria-label="Student Profile">
       <h2>Student Profile</h2>
 
       {editing ? (

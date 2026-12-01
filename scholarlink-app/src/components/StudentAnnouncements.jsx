@@ -2,7 +2,7 @@ import React from 'react'
 
 export default function StudentAnnouncements({ announcements }) {
   return (
-    <section aria-label="Campus announcements">
+    <section className="student-page student-page-announcements" aria-label="Campus announcements">
       <h2>Campus announcements</h2>
       {announcements.length === 0 ? (
         <p>There are no announcements yet.</p>

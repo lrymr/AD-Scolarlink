@@ -1,7 +1,13 @@
 import React from 'react'
 import '../styles/ScholarshipCard.css'
 
-export default function ScholarshipCard({ scholarship, isSaved, toggleSave }) {
+export default function ScholarshipCard({
+  scholarship,
+  isSaved,
+  toggleSave,
+  average = null,
+  minimumAverage = null,
+}) {
   const {
     name,
     description,
@@ -14,6 +20,9 @@ export default function ScholarshipCard({ scholarship, isSaved, toggleSave }) {
     educationLevel,
   } = scholarship
   const isClosed = scholarship.status === 'Closed'
+  const meetsAverageRequirement =
+    minimumAverage !== null && average !== null && average >= minimumAverage
+  const formattedAverage = average === null ? null : Number(average.toFixed(2))
 
   return (
     <article className="card scholarship-card" aria-label={`Scholarship: ${name}`}>
@@ -27,6 +36,15 @@ export default function ScholarshipCard({ scholarship, isSaved, toggleSave }) {
       )}
       <p><strong>Description:</strong> {description}</p>
       <p><strong>Eligibility:</strong> {eligibility}</p>
+      <p className={`scholarship-average-check ${meetsAverageRequirement ? 'is-met' : ''}`} role="status">
+        {minimumAverage === null
+          ? 'No numeric minimum average is stated; review the other eligibility criteria.'
+          : average === null
+            ? `Add grades to compare with the minimum average of ${minimumAverage}%.`
+            : meetsAverageRequirement
+              ? `Average requirement met: your average of ${formattedAverage}% meets the ${minimumAverage}% minimum. Other eligibility criteria may apply.`
+              : `Average requirement not met: your average of ${formattedAverage}% is below the ${minimumAverage}% minimum.`}
+      </p>
       <p><strong>Benefits:</strong> {benefits}</p>
       {scholarship.amount !== undefined && (
         <>

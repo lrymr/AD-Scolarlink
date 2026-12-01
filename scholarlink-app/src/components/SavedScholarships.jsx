@@ -11,7 +11,7 @@ export default function SavedScholarships({ savedScholarships, onUpdateStatus, o
   }
 
   return (
-    <section aria-label="Saved Scholarships">
+    <section className="student-page student-page-saved" aria-label="Saved Scholarships">
       <h2>Saved Scholarships</h2>
 
       {savedScholarships.length === 0 ? (

@@ -1,8 +1,13 @@
 import React, { useState, useEffect } from 'react'
 import ScholarshipCard from './ScholarshipCard.jsx'
+import {
+  areSameScholarship,
+  getMinimumAverage,
+  matchesAverageRequirement,
+} from '../utils/scholarshipEligibility.js'
 import '../styles/ScholarshipDirectory.css'
 
-export default function ScholarshipDirectory({ scholarships, savedScholarships, toggleSave }) {
+export default function ScholarshipDirectory({ scholarships, savedScholarships, average = null, toggleSave }) {
   const [searchTerm, setSearchTerm] = useState('')
   const [filterType, setFilterType] = useState('All')
   const [filterEducation, setFilterEducation] = useState('All')
@@ -15,9 +20,12 @@ export default function ScholarshipDirectory({ scholarships, savedScholarships, 
 
     const matchesType = filterType === 'All' || sch.type === filterType
     const matchesEducation = filterEducation === 'All' || sch.educationLevel === filterEducation
+    const matchesAverage = filterEligibility !== 'Average requirement met' ||
+      matchesAverageRequirement(sch, average)
     const matchesEligibility =
       filterEligibility === 'All' ||
-      (filterEligibility === 'Needs Verification' && sch.needsVerification === true)
+      (filterEligibility === 'Needs Verification' && sch.needsVerification === true) ||
+      (filterEligibility === 'Average requirement met' && matchesAverage)
 
     return matchesSearch && matchesType && matchesEducation && matchesEligibility
   })
@@ -27,8 +35,13 @@ export default function ScholarshipDirectory({ scholarships, savedScholarships, 
   }
 
   return (
-    <section aria-label="Scholarship Directory">
+    <section className="student-page student-page-directory" aria-label="Scholarship Directory">
       <h2>Scholarship Directory</h2>
+      <p className="directory-average-summary" role="status">
+        {average === null
+          ? 'Add grades in Grade Tracker to compare your average with stated scholarship requirements.'
+          : `Your current average is ${Number(average.toFixed(2))}. Each listing shows whether it meets its stated minimum average.`}
+      </p>
       <div className="filters-card card">
         <input
           type="text"
@@ -63,6 +76,7 @@ export default function ScholarshipDirectory({ scholarships, savedScholarships, 
             <select value={filterEligibility} onChange={(e) => setFilterEligibility(e.target.value)}>
               <option>All</option>
               <option>Needs Verification</option>
+              <option>Average requirement met</option>
             </select>
           </label>
         </div>
@@ -76,7 +90,9 @@ export default function ScholarshipDirectory({ scholarships, savedScholarships, 
             <ScholarshipCard
               key={sch.id}
               scholarship={sch}
-              isSaved={!!savedScholarships.find((s) => s.id === sch.id)}
+              average={average}
+              minimumAverage={getMinimumAverage(sch.eligibility)}
+              isSaved={savedScholarships.some((saved) => areSameScholarship(saved, sch))}
               toggleSave={handleToggleSave}
             />
           ))

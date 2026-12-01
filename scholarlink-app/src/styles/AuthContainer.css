@@ -4,10 +4,14 @@
   display: grid;
   width: 100%;
   max-width: none;
+  height: 100vh;
+  height: 100dvh;
   min-height: 100vh;
+  min-height: 100dvh;
   margin: 0;
   padding: 40px 18px;
-  overflow: hidden;
+  overflow-x: hidden;
+  overflow-y: auto;
   place-items: center;
   background:
     radial-gradient(circle at 18% 18%, rgba(198, 139, 43, 0.14), transparent 28rem),

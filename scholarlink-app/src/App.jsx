@@ -13,8 +13,25 @@ import AuthContainer from './components/AuthContainer.jsx'
 import AdminDashboard from './components/AdminDashboard.jsx'
 import StudentNotifications from './components/StudentNotifications.jsx'
 import StudentAnnouncements from './components/StudentAnnouncements.jsx'
+import ScholarshipEligibilityAlerts from './components/ScholarshipEligibilityAlerts.jsx'
+import {
+  areSameScholarship,
+  calculateAverage,
+  deduplicateSavedScholarships,
+  getEligibleScholarships,
+} from './utils/scholarshipEligibility.js'
+import { getSavedScholarshipDeadlineReminders } from './utils/scholarshipNotifications.js'
 
 const API_URL = '/api'
+
+function getThemePreference(key) {
+  const savedTheme = localStorage.getItem(key)
+  if (savedTheme === 'dark' || savedTheme === 'light') return savedTheme
+
+  const legacyTheme = localStorage.getItem('scholarlink_theme') === 'dark' ? 'dark' : 'light'
+  localStorage.setItem(key, legacyTheme)
+  return legacyTheme
+}
 
 async function apiFetch(path, options = {}) {
   const token = localStorage.getItem('scholarlink_token')
@@ -45,9 +62,8 @@ async function apiFetch(path, options = {}) {
 export default function App() {
   const [currentSection, setCurrentSection] = useState('dashboard')
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
-  const [theme, setTheme] = useState(() => (
-    localStorage.getItem('scholarlink_theme') === 'dark' ? 'dark' : 'light'
-  ))
+  const [studentTheme, setStudentTheme] = useState(() => getThemePreference('scholarlink_student_theme'))
+  const [adminTheme, setAdminTheme] = useState(() => getThemePreference('scholarlink_admin_theme'))
 
   const [user, setUser] = useState(() => {
     const savedUser = localStorage.getItem('scholarlink_user')
@@ -66,8 +82,44 @@ export default function App() {
   const [grades, setGrades] = useState([])
   const [checklist, setChecklist] = useState([])
   const [adminScholarships, setAdminScholarships] = useState([])
+  const [scholarshipError, setScholarshipError] = useState('')
   const [notifications, setNotifications] = useState([])
   const [announcements, setAnnouncements] = useState([])
+
+  useEffect(() => {
+    if (!user || user.role === 'admin') return undefined
+
+    let active = true
+    const refreshScholarships = async () => {
+      try {
+        const data = await apiFetch('/scholarships')
+        if (!Array.isArray(data)) {
+          throw new Error('The scholarship directory returned an invalid response.')
+        }
+
+        if (active) {
+          setAdminScholarships(data)
+          setScholarshipError('')
+        }
+      } catch (error) {
+        if (active) setScholarshipError(error.message)
+      }
+    }
+
+    const refreshWhenVisible = () => {
+      if (document.visibilityState === 'visible') refreshScholarships()
+    }
+
+    refreshScholarships()
+    const refreshInterval = window.setInterval(refreshScholarships, 30000)
+    document.addEventListener('visibilitychange', refreshWhenVisible)
+
+    return () => {
+      active = false
+      window.clearInterval(refreshInterval)
+      document.removeEventListener('visibilitychange', refreshWhenVisible)
+    }
+  }, [user, currentSection])
 
   useEffect(() => {
     if (!user || user.role === 'admin') return
@@ -90,7 +142,7 @@ export default function App() {
         })),
 
       apiFetch('/saved-scholarships')
-        .then((data) => setSavedScholarships(Array.isArray(data) ? data : []))
+        .then((data) => setSavedScholarships(deduplicateSavedScholarships(Array.isArray(data) ? data : [])))
         .catch(() => setSavedScholarships([])),
 
       apiFetch('/grades')
@@ -100,10 +152,6 @@ export default function App() {
       apiFetch('/checklist')
         .then((data) => setChecklist(Array.isArray(data) ? data : []))
         .catch(() => setChecklist([])),
-
-      apiFetch('/scholarships')
-        .then((data) => setAdminScholarships(Array.isArray(data) ? data : []))
-        .catch(() => setAdminScholarships([])),
 
       apiFetch('/notifications')
         .then((data) => setNotifications(Array.isArray(data) ? data : []))
@@ -127,22 +175,24 @@ export default function App() {
   }
 
   async function handleToggleSavedScholarship(scholarship) {
-    const exists = savedScholarships.some((item) => item.id === scholarship.id)
+    const existing = savedScholarships.find((item) => areSameScholarship(item, scholarship))
 
-    if (exists) {
-      const updated = savedScholarships.filter((item) => item.id !== scholarship.id)
-      setSavedScholarships(updated)
+    if (existing) {
+      const ids = existing.duplicateIds || [existing.id]
+      setSavedScholarships((current) =>
+        current.filter((item) => !areSameScholarship(item, scholarship))
+      )
 
-      await apiFetch(`/saved-scholarships/${scholarship.id}`, {
+      await Promise.all(ids.map((id) => apiFetch(`/saved-scholarships/${encodeURIComponent(id)}`, {
         method: 'DELETE',
-      })
+      })))
 
       return
     }
 
     const next = { ...scholarship, applicationStatus: 'Interested' }
 
-    setSavedScholarships((current) => [...current, next])
+    setSavedScholarships((current) => deduplicateSavedScholarships([...current, next]))
 
     await apiFetch('/saved-scholarships', {
       method: 'POST',
@@ -151,26 +201,37 @@ export default function App() {
   }
 
   async function handleUpdateSavedScholarshipStatus(id, status) {
-    const updated = savedScholarships.map((item) =>
-      item.id === id ? { ...item, applicationStatus: status } : item
+    const savedScholarship = savedScholarships.find((item) =>
+      item.id === id || item.duplicateIds?.includes(id)
     )
+    if (!savedScholarship) return
 
-    setSavedScholarships(updated)
+    const ids = savedScholarship.duplicateIds || [savedScholarship.id]
 
-    await apiFetch(`/saved-scholarships/${id}`, {
+    setSavedScholarships((current) => current.map((item) =>
+      areSameScholarship(item, savedScholarship) ? { ...item, applicationStatus: status } : item
+    ))
+
+    await Promise.all(ids.map((savedId) => apiFetch(`/saved-scholarships/${encodeURIComponent(savedId)}`, {
       method: 'PATCH',
       body: JSON.stringify({ applicationStatus: status }),
-    })
+    })))
   }
 
   async function handleRemoveSavedScholarship(id) {
+    const savedScholarship = savedScholarships.find((item) =>
+      item.id === id || item.duplicateIds?.includes(id)
+    )
+    if (!savedScholarship) return
+
+    const ids = savedScholarship.duplicateIds || [savedScholarship.id]
     setSavedScholarships((current) =>
-      current.filter((item) => item.id !== id)
+      current.filter((item) => !areSameScholarship(item, savedScholarship))
     )
 
-    await apiFetch(`/saved-scholarships/${id}`, {
+    await Promise.all(ids.map((savedId) => apiFetch(`/saved-scholarships/${encodeURIComponent(savedId)}`, {
       method: 'DELETE',
-    })
+    })))
   }
 
   async function handleAddGrade(newGrade) {
@@ -219,13 +280,22 @@ export default function App() {
     setCurrentSection('dashboard')
   }
 
-  function handleToggleTheme() {
-    const nextTheme = theme === 'dark' ? 'light' : 'dark'
-    localStorage.setItem('scholarlink_theme', nextTheme)
-    setTheme(nextTheme)
+  function handleToggleStudentTheme() {
+    const nextTheme = studentTheme === 'dark' ? 'light' : 'dark'
+    localStorage.setItem('scholarlink_student_theme', nextTheme)
+    setStudentTheme(nextTheme)
+  }
+
+  function handleToggleAdminTheme() {
+    const nextTheme = adminTheme === 'dark' ? 'light' : 'dark'
+    localStorage.setItem('scholarlink_admin_theme', nextTheme)
+    setAdminTheme(nextTheme)
   }
 
   const scholarships = adminScholarships
+  const average = calculateAverage(grades)
+  const eligibleScholarships = getEligibleScholarships(scholarships, average)
+  const notifierCount = getSavedScholarshipDeadlineReminders(savedScholarships).length
 
   if (!user) {
     return (
@@ -240,14 +310,14 @@ export default function App() {
       <AdminDashboard
         admin={user}
         onLogout={handleLogout}
-        theme={theme}
-        onToggleTheme={handleToggleTheme}
+        theme={adminTheme}
+        onToggleTheme={handleToggleAdminTheme}
       />
     )
   }
 
   return (
-    <div className="app-container" data-theme={theme}>
+    <div className="app-container" data-theme={studentTheme}>
       <div className="student-app-shell">
         <aside className="student-sidebar" data-sidebar-collapsed={sidebarCollapsed}>
           <div className="student-brand">
@@ -264,47 +334,74 @@ export default function App() {
           <Navigation
             currentSection={currentSection}
             setCurrentSection={setCurrentSection}
+            notificationCount={notifierCount}
+            inboxCount={notifications.length}
             collapsed={sidebarCollapsed}
             onToggleCollapsed={() => setSidebarCollapsed((collapsed) => !collapsed)}
           />
-          <div className="student-sidebar-footer">
-            <span className="student-sidebar-footer-mark" aria-hidden="true">✦</span>
-            <span>Make your next move</span>
-          </div>
         </aside>
 
         <div className="student-workspace">
           <header className="student-header">
-            <span>
-              Welcome, <strong>{user.name}</strong>!
-            </span>
+            <div className="student-header-brand">
+              <span className="student-header-brand-copy">
+                <strong>ScholarLink</strong>
+                <small>Student workspace</small>
+              </span>
+            </div>
             <div className="student-header-actions">
+              <div className="student-header-profile">
+                <span className="student-header-avatar" aria-hidden="true">
+                  {(user.name || 'S').charAt(0).toUpperCase()}
+                </span>
+                <span className="student-header-profile-copy">
+                  <strong>{user.name}</strong>
+                  <small>Welcome back</small>
+                </span>
+              </div>
               <button
                 type="button"
-                className={`theme-toggle ${theme === 'dark' ? 'is-dark' : 'is-light'}`}
-                onClick={handleToggleTheme}
-                aria-pressed={theme === 'dark'}
-                aria-label={theme === 'dark' ? 'Switch to day mode' : 'Switch to night mode'}
+                className={`theme-toggle ${studentTheme === 'dark' ? 'is-dark' : 'is-light'}`}
+                onClick={handleToggleStudentTheme}
+                aria-pressed={studentTheme === 'dark'}
+                aria-label={studentTheme === 'dark' ? 'Switch to day mode' : 'Switch to night mode'}
               >
                 <span className="theme-toggle-track" aria-hidden="true">
                   <span className="theme-toggle-thumb" />
                 </span>
-                <span className="theme-toggle-label">{theme === 'dark' ? 'NIGHT' : 'DAY'}</span>
+                <span className="theme-toggle-label">{studentTheme === 'dark' ? 'NIGHT' : 'DAY'}</span>
               </button>
               <button type="button" className="student-logout" onClick={handleLogout}>
-                Logout
+                Log out
               </button>
             </div>
           </header>
 
           <main className="student-main">
+            {scholarshipError && (
+              <p className="student-scholarship-error" role="alert">
+                The scholarship directory could not be refreshed: {scholarshipError}
+              </p>
+            )}
+
+            {currentSection !== 'dashboard' && (
+              <ScholarshipEligibilityAlerts
+                average={average}
+                scholarships={eligibleScholarships}
+                savedScholarships={savedScholarships}
+                onToggleSavedScholarship={handleToggleSavedScholarship}
+              />
+            )}
+
             {currentSection === 'dashboard' && (
               <Dashboard
                 profile={profile}
                 scholarships={scholarships}
                 savedScholarships={savedScholarships}
                 grades={grades}
-                checklist={checklist}
+                eligibleScholarships={eligibleScholarships}
+                average={average}
+                onToggleSavedScholarship={handleToggleSavedScholarship}
                 onNavigate={setCurrentSection}
               />
             )}
@@ -313,13 +410,13 @@ export default function App() {
               <ScholarshipDirectory
                 scholarships={scholarships}
                 savedScholarships={savedScholarships}
+                average={average}
                 toggleSave={handleToggleSavedScholarship}
               />
             )}
 
             {currentSection === 'notifier' && (
               <ScholarshipNotifier
-                scholarships={scholarships}
                 savedScholarships={savedScholarships}
               />
             )}

@@ -2,10 +2,10 @@ import React from 'react'
 
 export default function StudentNotifications({ notifications }) {
   return (
-    <section aria-label="Notifications">
-      <h2>Reminders and notifications</h2>
+    <section className="student-page student-page-inbox" aria-label="Inbox">
+      <h2>Inbox</h2>
       {notifications.length === 0 ? (
-        <p>You have no reminders.</p>
+        <p>Your inbox is empty.</p>
       ) : (
         <div>
           {notifications.map((notification) => (
